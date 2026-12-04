@@ -1,5 +1,5 @@
 -- GAMANA — database schema
--- Run once against the Supabase project (davgdipioxtgaasoehpb).
+-- Run once against your Supabase project.
 
 create extension if not exists "pgcrypto";
 

@@ -66,6 +66,7 @@ test("checkout page and order-creation API both require the order password sessi
   const createPayment = orders.indexOf('razorpayRequest<RazorpayOrder>("orders"');
   assert.ok(gate >= 0 && createOrder > gate && createPayment > gate);
   assert.match(accessApi, /isSameOrigin\(request\)/);
+  assert.match(accessApi, /consumeRateLimit\(request, "order-access"/);
   assert.match(accessApi, /Cache-Control.*no-store/s);
   assert.match(accessApi, /setTimeout\(resolve, 500\)/);
 });

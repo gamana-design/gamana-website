@@ -68,7 +68,6 @@ export default function RootLayout({
     description: brand.description,
     slogan: brand.tagline,
     foundingDate: brand.founded,
-    founder: { "@type": "Person", name: brand.owner },
     address: {
       "@type": "PostalAddress",
       addressLocality: "Hyderabad",

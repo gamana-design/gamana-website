@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyAdminSessionSignature } from "@/lib/admin-session-token";
 
 const ADMIN_COOKIE = "gamana_admin_session";
 const LOGIN_PATH = "/admin/login";
 const API_LOGIN_PATH = "/api/admin/login";
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
   // Login must remain available before an admin session exists.
@@ -12,9 +13,12 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // The page layout and every API handler still verify the signed session.
-  // This fast check only decides whether to show the login page or proceed.
-  if (request.cookies.has(ADMIN_COOKIE)) {
+  // Verify the token's format, expiry and signature at the edge. Protected
+  // pages and handlers still perform the full server-side session check.
+  const token = request.cookies.get(ADMIN_COOKIE)?.value;
+  if (
+    await verifyAdminSessionSignature(token, process.env.ADMIN_SESSION_SECRET)
+  ) {
     return NextResponse.next();
   }
 

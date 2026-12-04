@@ -86,7 +86,7 @@ export function NewsletterForm({
             if (state === "error") setState("idle");
           }}
           required
-          placeholder="your@email.com"
+          placeholder="you@example.com"
           aria-label="Email address"
           className={cn(
             "w-full bg-transparent text-[0.95rem] outline-none placeholder:text-current/35",

@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   countStoreSkuUseCounts,
   normalizeStoreSku,
   type AdminProduct,
 } from "@/lib/admin-product";
 import { getAllProducts } from "@/lib/catalog-store";
+import { isAdminSignedIn } from "@/lib/admin-session";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { DeleteProduct } from "@/components/admin/delete-product";
 
@@ -12,6 +14,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
 
 export default async function Products() {
+  if (!(await isAdminSignedIn())) redirect("/admin/login");
+
   let products: AdminProduct[] = [];
   let error = false;
   try {

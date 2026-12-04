@@ -1,6 +1,10 @@
 import "server-only";
 import { verifyAdminPasswordHash } from "@/lib/admin-password-crypto";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import {
+  signAdminSessionPayload,
+  verifyAdminSessionSignature,
+} from "@/lib/admin-session-token";
 
 const COOKIE = "gamana_admin_session";
 const PASSWORD_TABLE = "gamana_admin_passwords";
@@ -12,13 +16,6 @@ type AdminPasswordRecord = {
   updated_at: string;
 };
 
-function base64url(bytes: Uint8Array) {
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/=/g, "")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
-}
-
 function constantTimeEqual(left: string, right: string) {
   const a = enc.encode(left);
   const b = enc.encode(right);
@@ -26,21 +23,6 @@ function constantTimeEqual(left: string, right: string) {
   for (let index = 0; index < Math.max(a.length, b.length); index++)
     difference |= (a[index] ?? 0) ^ (b[index] ?? 0);
   return difference === 0;
-}
-
-async function sign(payload: string) {
-  const secret = process.env.ADMIN_SESSION_SECRET;
-  if (!secret) throw new Error("Admin session secret is not configured.");
-  const key = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  return base64url(
-    new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(payload))),
-  );
 }
 
 export function isAdminConfigured() {
@@ -81,50 +63,26 @@ export async function createSessionToken() {
   const issuedAt = Date.now();
   const expiresAt = issuedAt + TTL;
   const payload = `${issuedAt}.${expiresAt}`;
-  return `${payload}.${await sign(payload)}`;
+  return `${payload}.${await signAdminSessionPayload(
+    payload,
+    process.env.ADMIN_SESSION_SECRET,
+  )}`;
 }
 
 export async function verifySessionToken(token?: string) {
   if (!token || !isAdminConfigured()) return false;
 
-  const parts = token.split(".");
-  let issuedAt = 0;
-  let expiresAt: string | undefined;
-  let payload: string | undefined;
-  let signature: string | undefined;
-
-  if (parts.length === 2) {
-    // Accept older sessions until a stored password is set; a password change
-    // invalidates them because their issue time is treated as zero.
-    [expiresAt, signature] = parts;
-    payload = expiresAt;
-  } else if (parts.length === 3) {
-    const [issuedAtText, expiryText, tokenSignature] = parts;
-    if (!/^\d+$/.test(issuedAtText ?? "")) return false;
-    issuedAt = Number(issuedAtText);
-    expiresAt = expiryText;
-    signature = tokenSignature;
-    payload = `${issuedAtText}.${expiryText}`;
-  } else {
-    return false;
-  }
-
-  if (
-    !/^\d+$/.test(expiresAt ?? "") ||
-    Number(expiresAt) <= Date.now() ||
-    !signature ||
-    !payload
-  )
-    return false;
+  const verified = await verifyAdminSessionSignature(
+    token,
+    process.env.ADMIN_SESSION_SECRET,
+  );
+  if (!verified) return false;
 
   try {
-    const expected = await sign(payload);
-    if (!constantTimeEqual(signature, expected)) return false;
-
     const record = await getAdminPasswordRecord();
     if (record) {
       const changedAt = Date.parse(record.updated_at);
-      if (!Number.isFinite(changedAt) || issuedAt <= changedAt) return false;
+      if (!Number.isFinite(changedAt) || verified.issuedAt <= changedAt) return false;
     }
     return true;
   } catch {

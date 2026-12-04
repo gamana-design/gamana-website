@@ -457,7 +457,7 @@ export function CheckoutForm({
               required
               autoComplete="email"
               className="input-base"
-              placeholder="you@email.com"
+              placeholder="you@example.com"
             />
           </Field>
           <Field label="Contact number (10 digits)" htmlFor="phone">

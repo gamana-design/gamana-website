@@ -22,6 +22,13 @@ test("canonical display name uses the exact Telugu/Latin spelling and approved a
   assert.doesNotMatch(markup, /GAMANA|\*\*/);
 });
 
+test("public brand metadata omits founder identity and uses the clean Instagram URL", () => {
+  const layout = readFileSync("src/app/layout.tsx", "utf8");
+  assert.equal("owner" in brand, false);
+  assert.equal(brand.instagram, "https://www.instagram.com/gamana.wear");
+  assert.doesNotMatch(layout, /founder|brand\.owner/);
+});
+
 test("inline copy renders all old and new brand mentions using the shared lockup", () => {
   const markup = renderToStaticMarkup(createElement(BrandText, { children: "GAMANA / గMANA / GAMANA's story", onDark: true }));
   assert.equal((markup.match(/class="brand-initial"/g) ?? []).length, 3);
@@ -31,7 +38,7 @@ test("inline copy renders all old and new brand mentions using the shared lockup
 });
 
 test("read-time editorial spelling changes do not mutate records, URLs, SKUs, or IDs", () => {
-  const stored = { title: "About GAMANA", slug: "GAMANA", image: "/images/GAMANA.jpg", buttonHref: "https://example.com/GAMANA", sections: [{ title: "GAMANA in motion", body: "The GAMANA story.", id: "GAMANA", sku: "GAMANA-M" }], email: "team@gamana.design" };
+  const stored = { title: "About GAMANA", slug: "GAMANA", image: "/images/GAMANA.jpg", buttonHref: "https://example.com/GAMANA", sections: [{ title: "GAMANA in motion", body: "The GAMANA story.", id: "GAMANA", sku: "GAMANA-M" }], email: "team@example.com" };
   const display = brandContent(stored);
   assert.equal(display.title, "About గMANA");
   assert.equal(display.sections[0].body, "The గMANA story.");

@@ -1,22 +1,12 @@
 import { BRAND_NAME } from "./brand-name";
 
 /**
- * GAMANA — brand system.
- *
- * Single source of truth for colour, type and voice.
- *
- * The identity document left the visual-identity section unsigned, so the
- * values below are the shipped decisions — and they are now read directly off
- * the brand's own artwork in Drive: the Godavari tees (sunset ember, lavender
- * dusk, violet hour), the gradient wordmark (magenta, teal, violet, gold) and
- * the paper cream the posters are printed on. Swap them here and the whole
- * site follows.
+ * GAMANA brand system: shared source of truth for colour, type, and voice.
  */
 
 export const brand = {
   name: BRAND_NAME,
   nameTelugu: "గమన",
-  owner: "Sri Sai Shivani Kaligotla",
   tagline: "What Grounds You. Moves You.",
   campaign: "Rooted in origin, made to move.",
   oneLiner:
@@ -27,7 +17,7 @@ export const brand = {
   founded: "2026",
   base: "Hyderabad, India",
   markets: ["India", "USA"],
-  instagram: "https://www.instagram.com/gamana.wear?xtok=cGJuejlrM3drd212&utm_source=qr",
+  instagram: "https://www.instagram.com/gamana.wear",
   instagramHandle: "@gamana.wear",
   lines: ["URBAN", "CORE"],
   drop: "Drop 01 — The Godavari Tee",

@@ -27,7 +27,7 @@ is unavailable. No successful prepaid order can be made through the old unpaid
 
 ## Vercel environment variables
 
-In the existing **gamana** project → Settings → Environment Variables, add:
+In the `<your-vercel-project>` project → Settings → Environment Variables, add:
 
 ```dotenv
 RAZORPAY_MODE=test
@@ -62,7 +62,7 @@ In the Razorpay **Test Mode** dashboard:
    This integration confirms only captured payments, not merely authorised ones.
 2. Go to **Account & Settings → Webhooks → Add New Webhook**.
 3. Use the deployed endpoint:
-   `https://gamana-wear.vercel.app/api/payments/webhook`
+   `https://<your-domain>/api/payments/webhook`
    (use the corresponding reachable domain for a separate preview environment).
 4. Enter the same random value used for `RAZORPAY_WEBHOOK_SECRET`.
    This is not your API Key Secret.

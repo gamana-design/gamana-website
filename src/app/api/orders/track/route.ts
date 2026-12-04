@@ -2,17 +2,31 @@ import { NextResponse } from "next/server";
 
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { isConfigured, listOrders } from "@/lib/qikink";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-function response(body: unknown, status = 200) {
+function response(
+  body: unknown,
+  status = 200,
+  extraHeaders: Record<string, string> = {},
+) {
   return NextResponse.json(body, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: { "Cache-Control": "no-store", ...extraHeaders },
   });
 }
 
 export async function GET(request: Request) {
+  const limit = consumeRateLimit(request, "order-track", 30, 60_000);
+  if (!limit.allowed) {
+    return response(
+      { error: "Too many tracking requests. Please wait and try again." },
+      429,
+      { "Retry-After": String(limit.retryAfterSeconds) },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const reference = (searchParams.get("reference") ?? "").trim();
 
@@ -56,10 +70,10 @@ export async function GET(request: Request) {
     null;
 
   if (
+    local &&
     isConfigured() &&
-    local?.payment_mode !== "test" &&
-    (!local ||
-      local.payment_status === "legacy" ||
+    local.payment_mode !== "test" &&
+    (local.payment_status === "legacy" ||
       local.payment_status === "paid" ||
       local.payment_gateway === "COD")
   ) {

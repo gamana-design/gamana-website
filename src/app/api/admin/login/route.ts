@@ -6,10 +6,24 @@ import {
   createSessionToken,
   isAdminConfigured,
 } from "@/lib/admin-auth";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const limit = consumeRateLimit(req, "admin-login", 10, 15 * 60_000);
+  if (!limit.allowed)
+    return NextResponse.json(
+      { error: "Too many sign-in attempts. Please wait and try again." },
+      {
+        status: 429,
+        headers: {
+          "Cache-Control": "no-store",
+          "Retry-After": String(limit.retryAfterSeconds),
+        },
+      },
+    );
+
   if (!isAdminConfigured())
     return NextResponse.json(
       { error: "Admin access is not configured." },

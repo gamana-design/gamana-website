@@ -91,7 +91,7 @@ export function ContactForm() {
             required
             autoComplete="email"
             className="input-base"
-            placeholder="you@email.com"
+            placeholder="you@example.com"
           />
         </Field>
       </div>

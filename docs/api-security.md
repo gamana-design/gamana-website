@@ -24,7 +24,12 @@ addresses, supplier costs, or supplier SKU values.
 - `/api/homepage` and `/api/site-settings` return public page content.
 - `/api/contact` and `/api/subscribe` accept customer form entries.
 - `/api/orders/track` returns limited delivery and payment status for a random
-  order number; it does not return customer address or email.
+  order number; it does not return customer address or email. It queries Qikink
+  only after finding the matching order in Supabase.
+- `/api/admin/login`, `/api/order-access`, and `/api/orders/track` use bounded,
+  per-IP in-memory throttles. These are best-effort per server instance; a
+  distributed edge/WAF limit is still needed for enforcement across serverless
+  instances.
 - `/api/order-access`, `/api/orders`, `/api/payments/verify`, and
   `/api/payments/webhook` are reachable by the browser or Razorpay, but check a
   password session or a payment signature before continuing.

@@ -34,7 +34,7 @@ yarn-error.log*
 .idea
 .vscode
 
-# Local brand-asset staging (Google Drive downloads) — not part of the site
+# Local brand-asset staging — not part of the site
 global_drive/
 google_drive/
 

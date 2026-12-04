@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getProductById } from "@/lib/catalog-store";
+import { isAdminSignedIn } from "@/lib/admin-session";
 import { ProductEditor } from "@/components/admin/product-editor";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,8 @@ export default async function EditProduct({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  if (!(await isAdminSignedIn())) redirect("/admin/login");
+
   const { id } = await params;
   if (
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)

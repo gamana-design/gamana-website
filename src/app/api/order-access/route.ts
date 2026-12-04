@@ -6,6 +6,7 @@ import {
   orderAccessCookieName,
   orderAccessCookieOptions,
 } from "@/lib/order-access";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -20,10 +21,14 @@ function isSameOrigin(request: NextRequest) {
   }
 }
 
-function response(body: { error: string }, status: number) {
+function response(
+  body: { error: string },
+  status: number,
+  extraHeaders: Record<string, string> = {},
+) {
   return NextResponse.json(body, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers: { "Cache-Control": "no-store", ...extraHeaders },
   });
 }
 
@@ -32,6 +37,14 @@ export async function POST(request: NextRequest) {
     return response(
       { error: "Please try again from the checkout page." },
       403,
+    );
+
+  const limit = consumeRateLimit(request, "order-access", 10, 15 * 60_000);
+  if (!limit.allowed)
+    return response(
+      { error: "Too many attempts. Please wait and try again." },
+      429,
+      { "Retry-After": String(limit.retryAfterSeconds) },
     );
 
   if (!isOrderPasswordConfigured())
