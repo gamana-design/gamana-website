@@ -58,7 +58,9 @@ export async function POST(req: Request) {
       folder: body.folder,
       label: typeof body.label === "string" ? body.label : "",
     });
-    return NextResponse.json(ticket);
+    return NextResponse.json(ticket, {
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Upload failed.";
     const status = message.includes("25 MB upload limit") ? 413 : 400;

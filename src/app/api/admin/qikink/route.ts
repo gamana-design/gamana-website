@@ -7,22 +7,27 @@ import {
 } from "@/lib/qikink";
 import { logAdminAction } from "@/lib/catalog-store";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { canCreateQikinkTestOrder } from "@/lib/qikink-config";
 
 export const dynamic = "force-dynamic";
+
+const noStoreHeaders = { "Cache-Control": "no-store" };
 
 export async function GET(req: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
 
   const reference = new URL(req.url).searchParams.get("reference");
-  if (!reference) return NextResponse.json(await ping());
+  if (!reference)
+    return NextResponse.json(await ping(), { headers: noStoreHeaders });
 
   const result = await listOrders({ orderReferenceNo: reference });
-  if (!result.ok || !result.orders.length) return NextResponse.json(result);
+  if (!result.ok || !result.orders.length)
+    return NextResponse.json(result, { headers: noStoreHeaders });
 
   const qikinkOrder = result.orders[0];
   const db = getSupabaseAdmin();
-  if (!db) return NextResponse.json(result);
+  if (!db) return NextResponse.json(result, { headers: noStoreHeaders });
 
   let query = await db
     .from("orders")
@@ -36,7 +41,7 @@ export async function GET(req: Request) {
       .eq("order_number", reference)
       .maybeSingle();
   const order = query.data;
-  if (!order) return NextResponse.json(result);
+  if (!order) return NextResponse.json(result, { headers: noStoreHeaders });
 
   const status = String(qikinkOrder.status ?? "Unknown");
   const normalized = status.toLowerCase();
@@ -54,12 +59,21 @@ export async function GET(req: Request) {
       ...(awb ? { awb } : {}),
     })
     .eq("id", order.id);
-  return NextResponse.json({ ...result, orderUpdated: !updated.error });
+  return NextResponse.json(
+    { ...result, orderUpdated: !updated.error },
+    { headers: noStoreHeaders },
+  );
 }
 
 export async function POST(req: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
+
+  if (!canCreateQikinkTestOrder(process.env.QIKINK_ENV))
+    return NextResponse.json(
+      { error: "Qikink test orders are disabled unless Qikink is set to sandbox." },
+      { status: 403, headers: noStoreHeaders },
+    );
 
   try {
     const body = await req.json();
@@ -68,7 +82,7 @@ export async function POST(req: Request) {
     if (!productSku)
       return NextResponse.json(
         { error: "Enter the Product SKU for this Qikink request." },
-        { status: 400 },
+        { status: 400, headers: noStoreHeaders },
       );
 
     const now = Date.now().toString(36);
@@ -112,14 +126,17 @@ export async function POST(req: Request) {
       "qikink_test_order",
       `${result.ok ? "accepted" : "failed"}: ${result.orderId ?? result.error ?? ""}`,
     );
-    return NextResponse.json(result, { status: result.ok ? 200 : 502 });
+    return NextResponse.json(result, {
+      status: result.ok ? 200 : 502,
+      headers: noStoreHeaders,
+    });
   } catch (error) {
     return NextResponse.json(
       {
         error:
           error instanceof Error ? error.message : "Could not create test order.",
       },
-      { status: 400 },
+      { status: 400, headers: noStoreHeaders },
     );
   }
 }
