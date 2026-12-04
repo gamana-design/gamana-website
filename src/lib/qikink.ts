@@ -1,5 +1,12 @@
 import "server-only";
 
+import {
+  qikinkBaseUrl,
+  resolveQikinkEnv,
+  type QikinkEnv,
+} from "./qikink-config";
+export type { QikinkEnv } from "./qikink-config";
+
 /**
  * Qikink — print-on-demand fulfilment client.
  *
@@ -11,8 +18,6 @@ import "server-only";
  * Live base: https://api.qikink.com · Sandbox base: https://sandbox.qikink.com
  * Rate limit: 60 requests / 60 seconds.
  */
-
-export type QikinkEnv = "live" | "sandbox";
 
 export interface QikinkShippingAddress {
   first_name: string;
@@ -86,13 +91,11 @@ export interface QikinkOrderRecord {
 const TIMEOUT_MS = 20_000;
 
 function env(): QikinkEnv {
-  return process.env.QIKINK_ENV === "sandbox" ? "sandbox" : "live";
+  return resolveQikinkEnv(process.env.QIKINK_ENV);
 }
 
 export function baseUrl(): string {
-  return env() === "sandbox"
-    ? "https://sandbox.qikink.com"
-    : "https://api.qikink.com";
+  return qikinkBaseUrl(env());
 }
 
 export function isConfigured(): boolean {

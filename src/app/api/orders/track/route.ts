@@ -1,26 +1,27 @@
 import { NextResponse } from "next/server";
 
-import { listOrders, isConfigured } from "@/lib/qikink";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { isConfigured, listOrders } from "@/lib/qikink";
 
 export const dynamic = "force-dynamic";
+
+function response(body: unknown, status = 200) {
+  return NextResponse.json(body, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const reference = (searchParams.get("reference") ?? "").trim();
 
   if (!reference) {
-    return NextResponse.json(
-      { error: "Enter your order number." },
-      { status: 400 },
-    );
+    return response({ error: "Enter your order number." }, 400);
   }
 
   if (!/^[A-Za-z0-9_]{3,22}$/.test(reference)) {
-    return NextResponse.json(
-      { error: "That order number does not look right." },
-      { status: 400 },
-    );
+    return response({ error: "That order number does not look right." }, 400);
   }
 
   const supabase = getSupabaseAdmin();
@@ -64,10 +65,10 @@ export async function GET(request: Request) {
   ) {
     const result = await listOrders({ orderReferenceNo: reference });
     const match = result.orders.find(
-      (o) =>
-        o.number === reference ||
-        o.number.endsWith(reference) ||
-        o.number === `${process.env.QIKINK_CLIENT_ID}_${reference}`,
+      (order) =>
+        order.number === reference ||
+        order.number.endsWith(reference) ||
+        order.number === `${process.env.QIKINK_CLIENT_ID}_${reference}`,
     );
     if (match) {
       live = {
@@ -79,13 +80,10 @@ export async function GET(request: Request) {
   }
 
   if (!local && !live) {
-    return NextResponse.json(
-      { error: "We could not find that order." },
-      { status: 404 },
-    );
+    return response({ error: "We could not find that order." }, 404);
   }
 
-  return NextResponse.json({
+  return response({
     order: {
       reference,
       status: live?.status ?? local?.qikink_status ?? local?.status ?? "placed",
